@@ -62,12 +62,20 @@ test('未保存の返信も承認時に意見と一緒に一括で掲載する',
 });
 test('掲載済みの返信を更新・空欄にすると私用と掲示板を同時に更新する',async()=>{
   const {c,calls}=setup();c.adminMode=true;c.feedbackAdmin={getIdToken:async()=>'admin'};c.feedbackItems=[{id:'a',body:'意見',createdAt:1,status:'published',reply:'回答'}];
-  c.feedbackReplyDrafts.a='訂正した回答';await c.feedbackSaveReply('a');assert.deepEqual(JSON.parse(calls[0].body),{'clubFeedback/a/reply':'訂正した回答','clubBoard/a/reply':'訂正した回答'});
-  c.feedbackReplyDrafts.a='';await c.feedbackSaveReply('a');assert.deepEqual(JSON.parse(calls[1].body),{'clubFeedback/a/reply':null,'clubBoard/a/reply':null});
+  c.feedbackReplyDrafts.a='訂正した回答';await c.feedbackSaveReply('a');assert.deepEqual(JSON.parse(calls[0].body),{'clubFeedback/a/reply':'訂正した回答','clubBoard/a/reply':'訂正した回答','clubBoard/a/publishedAt':{'.sv':'timestamp'}});
+  c.feedbackReplyDrafts.a='';await c.feedbackSaveReply('a');assert.deepEqual(JSON.parse(calls[1].body),{'clubFeedback/a/reply':null,'clubBoard/a/reply':null,'clubBoard/a/publishedAt':{'.sv':'timestamp'}});
 });
 test('返信保存に失敗しても下書きを残し、ロック時は破棄する',async()=>{
   const {c}=setup();c.adminMode=true;c.feedbackAdmin={getIdToken:async()=>'admin'};c.feedbackItems=[{id:'a',body:'意見',createdAt:1,status:'pending'}];c.feedbackReplyDrafts.a='残す回答';c.fetch=async()=>{throw Error('offline');};
   await c.feedbackSaveReply('a');assert.equal(c.feedbackReplyDrafts.a,'残す回答');assert(c.feedbackError);c.lockNow();assert.equal(Object.keys(c.feedbackReplyDrafts).length,0);
+});
+test('返信更新した古い投稿が新しい投稿より上になり、同じ返信の再保存では日時を変えない',async()=>{
+ const {c,calls}=setup();c.adminMode=true;c.feedbackAdmin={getIdToken:async()=>'admin'};
+ const board={old:{body:'古い意見',reply:'旧返信',createdAt:1,publishedAt:10},new:{body:'新しい意見',createdAt:2,publishedAt:20}};
+ c.feedbackItems=[{id:'old',...board.old,status:'published'}];c.feedbackReplyDrafts.old='更新した返信';
+ c.fetch=async(url,opts)=>{calls.push({url,...opts});const changes=JSON.parse(opts.body);board.old.reply=changes['clubBoard/old/reply'];if(changes['clubBoard/old/publishedAt'])board.old.publishedAt=30;return {ok:true,json:async()=>null};};
+ assert.equal(c.feedbackList(board)[0].id,'new');await c.feedbackSaveReply('old');assert.equal(c.feedbackList(board)[0].id,'old');assert.equal(board.old.reply,'更新した返信');
+ await c.feedbackSaveReply('old');assert(!Object.hasOwn(JSON.parse(calls[1].body),'clubBoard/old/publishedAt'));
 });
 test('返信のHTMLをエスケープし、旧データの返信なしも表示できる',()=>{
   const {c}=setup();assert(c.feedbackCard({body:'意見',createdAt:1,reply:'<script>bad</script>'},'').includes('&lt;script&gt;'));assert(!c.feedbackCard({body:'意見',createdAt:1},'').includes('管理者からの返信'));

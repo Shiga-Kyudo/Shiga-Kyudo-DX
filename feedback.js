@@ -77,7 +77,11 @@ async function feedbackSaveReply(id){
   feedbackBusy=true;feedbackError='';paint();
   try{
     var updates={};updates['clubFeedback/'+id+'/reply']=reply||null;
-    if(item.status==='published')updates['clubBoard/'+id+'/reply']=reply||null;
+    if(item.status==='published'){
+      updates['clubBoard/'+id+'/reply']=reply||null;
+      // 返信変更と並び順の日時を同時に確定する。内容が同じなら順序を変えない。
+      if(reply!==(item.reply||''))updates['clubBoard/'+id+'/publishedAt']={'.sv':'timestamp'};
+    }
     await feedbackRequest('','PATCH',updates,true);
     if(session===feedbackSession){item.reply=reply;delete feedbackReplyDrafts[id];if(typeof fl==='function')fl('返信を保存しました');}
   }catch(e){feedbackError=feedbackMessage(e);}finally{feedbackBusy=false;paint();}
