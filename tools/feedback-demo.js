@@ -79,4 +79,30 @@
     feedbackView='join';tab='other';lateJoinRefresh();
   });
   role(false);
+  // 出欠・分附の操作もブラウザー内の同じ仮想DBへ保存する。
+  if(M.indexOf('鈴木')<0)M.push('鈴木');if(M.indexOf('服部')<0)M.push('服部');if(M.indexOf('荒川')<0)M.push('荒川');if(M.indexOf('今村')<0)M.push('今村');
+  Meta['鈴木']=Object.assign({},Meta['鈴木'],{year:2});Meta['服部']=Object.assign({},Meta['服部'],{year:2});
+  Meta['荒川']=Object.assign({},Meta['荒川'],{year:1});Meta['今村']=Object.assign({},Meta['今村'],{year:1});
+  var initialAttendance=readJoin();initialAttendance.root.M=M.slice();
+  initialAttendance.root.dailyAttendance=initialAttendance.root.dailyAttendance||{assignments:{},reports:{}};
+  initialAttendance.root.dailyAttendance.assignments=initialAttendance.root.dailyAttendance.assignments||{};
+  if(!initialAttendance.root.dailyAttendance.assignments[attendanceKey('開発プレビュー')])initialAttendance.root.dailyAttendance.assignments[attendanceKey('開発プレビュー')]={name:'開発プレビュー',days:[3]};
+  writeJoin(initialAttendance);
+  dbFetch=async function(base,options){
+    options=options||{};if(base!==DB&&base.indexOf(DB+'/')!==0)throw Error('Preview connection blocked');
+    var path=base.slice(DB.length).replace(/^\//,''),state=readJoin(),tag='"'+state.revision+'"',method=options.method||'GET';
+    if(options.headers&&options.headers['if-match']&&options.headers['if-match']!==tag)return {ok:false,status:412};
+    function setAt(route,value){var keys=route.split('/').filter(Boolean),obj=state.root;if(!keys.length){state.root=value||{};return;}keys.slice(0,-1).forEach(function(k){obj[k]=obj[k]||{};obj=obj[k];});if(value===null)delete obj[keys[keys.length-1]];else obj[keys[keys.length-1]]=value;}
+    var result=state.root;
+    if(method==='PUT'){setAt(path,JSON.parse(options.body));state.revision++;writeJoin(state);}
+    else if(method==='PATCH'){var value=JSON.parse(options.body);Object.keys(value).forEach(function(k){setAt((path?path+'/':'')+k,value[k]);});state.revision++;writeJoin(state);}
+    else if(method==='DELETE'){setAt(path,null);state.revision++;writeJoin(state);}
+    if(path){result=state.root;path.split('/').forEach(function(k){result=result&&result[k];});}else result=state.root;
+    if(state.root.bunDraft)bunDraftRemote=_normDraft(copy(state.root.bunDraft));
+    return {ok:true,status:200,headers:{get:function(){return tag;}},json:async function(){return result==null?null:copy(result);}};
+  };
+  attendanceRequest=function(path,options){return dbFetch(DB+(path?'/'+path:''),options);};
+  lateJoinRequest=function(options){return dbFetch(DB,options);};
+  toolbar.querySelector('strong').textContent='部活アプリの動作確認デモ';
+  paint();
 })();

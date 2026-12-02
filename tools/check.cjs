@@ -12,3 +12,6 @@ new vm.Script(fs.readFileSync(path.join(__dirname, '..', 'feedback.js'), 'utf8')
 console.log('feedback.js 構文チェック成功');
 new vm.Script(fs.readFileSync(path.join(__dirname, '..', 'late-join.js'), 'utf8'), { filename: 'late-join.js' });
 console.log('late-join.js 構文チェック成功');
+
+new vm.Script(fs.readFileSync(path.join(__dirname, "..", "attendance.js"), "utf8"), {filename:"attendance.js"});
+console.log("attendance.js syntax OK");

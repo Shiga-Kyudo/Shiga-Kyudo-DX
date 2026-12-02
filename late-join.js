@@ -9,13 +9,16 @@ function lateJoinPlan(root,name,expected){
   if(lateJoinArray(root.M).indexOf(name)<0)lateJoinError('マイページで本人としてログインしてください。');
   if(expected&&(draft.sid!==expected.sid||draft.date!==expected.date))lateJoinError('分附が終了または切り替わりました。状況を更新してください。');
   if(['normal','hyakusha'].indexOf(draft.mode)<0||draft.editId)lateJoinError('試合形式・記録の編集中は途中加入できません。');
-  var week=wkOf(draft.date);if(!week)lateJoinError('分附の日付を確認できません。');
+  var week=Object.prototype.hasOwnProperty.call(root.A||{},draft.date)?draft.date:wkOf(draft.date);if(!week)lateJoinError('分附の日付を確認できません。');
   var order=lateJoinArray(draft.order),joined=lateJoinArray(draft.lateJoins),data=draft.data||{},attendance=root.A&&root.A[week];
   var members=attendance==null?order.slice():lateJoinArray(attendance);
   var filled=function(n){return lateJoinArray(data[n]).some(function(v){return v!=null;});};
   var active=joined.filter(function(n){return order.indexOf(n)<0;}).reverse().concat(order.filter(function(n){return members.indexOf(n)>=0||filled(n)||joined.indexOf(n)>=0;}));
   if(!order.length)lateJoinError('分附の入力準備が完了していません。');
-  if(active.indexOf(name)>=0)return {root:root,already:true,draft:draft,week:week};
+  var report=typeof attendanceReport==='function'&&root.dailyAttendance?attendanceReport(root.dailyAttendance,draft.date,name):null;
+  var arrivalChanged=!!(report&&['late','late_early'].indexOf(report.status)>=0&&!report.arrivedAt);
+  if(arrivalChanged)report.arrivedAt=Date.now();
+  if(active.indexOf(name)>=0)return {root:root,already:true,arrivalChanged:arrivalChanged,draft:draft,week:week};
   // Firebaseで末尾のnullが省略されても列として残るよう、順序と出席に登録する。
   // 既存の的中データを触らず、元の順序を維持したまま先頭＝左端へ追加。
   draft.order=[name].concat(active.filter(function(n){return n!==name;}));
@@ -61,7 +64,7 @@ async function lateJoinSubmit(){
       var root=await response.json(),etag=response.headers.get('ETag');
       if(myMb!==name)throw Error('ログイン情報が変わったため、加入を中止しました。');
       var result=lateJoinPlan(root,name,expected);
-      if(result.already){lateJoinSnapshot=root;lateJoinMessage='既にこの分附に参加しています。';lateJoinApply(root);return;}
+      if(result.already&&!result.arrivalChanged){lateJoinSnapshot=root;lateJoinMessage='既にこの分附に参加しています。';lateJoinApply(root);return;}
       if(!etag)throw Error('同期状態を確認できません。状況を更新してください。');
       var saved=await lateJoinRequest({method:'PUT',headers:{'Content-Type':'application/json','if-match':etag},body:JSON.stringify(result.root)});
       if(saved.status===412)continue;

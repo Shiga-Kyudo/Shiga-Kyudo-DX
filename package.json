@@ -4,7 +4,9 @@
   "scripts": {
     "start": "node tools/preview.cjs",
     "check": "node tools/check.cjs",
-    "test": "node --test tools/feedback.test.cjs tools/late-join.test.cjs"
+    "test": "node --test tools/feedback.test.cjs tools/late-join.test.cjs tools/attendance.test.cjs"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  }
 }
