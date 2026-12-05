@@ -4,7 +4,8 @@ var RANK_MODES={'ishizume':'射詰','2':'2本競射','4':'四矢','8':'8射','20
 function rankKey(name){return attendanceKey(name);}
 function rankCopy(x){return JSON.parse(JSON.stringify(x));}
 function rankFail(message){throw Error(message);}
-function rankDisplay(name){var p=(rankData.profiles||{})[rankKey(name)];return p&&p.displayName?p.displayName:name;}
+function rankHasProfile(data,name){var p=(data.profiles||{})[rankKey(name)];return !!(p&&typeof p.displayName==='string'&&p.displayName.trim());}
+function rankDisplay(name){var p=(rankData.profiles||{})[rankKey(name)];return p&&p.displayName?p.displayName:'未設定';}
 function rankPoints(data,name){var p=(data.players||{})[rankKey(name)];return p?p.points:1000;}
 function rankOpenGames(data){return Object.values(data.games||{}).filter(function(g){return g.state!=='done'&&g.state!=='cancelled';});}
 function rankMine(data,name){return rankOpenGames(data).find(function(g){return g.names.indexOf(name)>=0;});}
@@ -62,10 +63,12 @@ function rankChange(data,actor,id,action,value,roster){
     if(!displayName||Array.from(displayName).length>20||/[\u0000-\u001f\u007f]/.test(displayName))rankFail('プレイヤーネームは1〜20文字で入力してください。');
     data.profiles=data.profiles||{};data.profiles[rankKey(actor)]={displayName:displayName};return data;
   }
+  if(!rankHasProfile(data,actor))rankFail('先にプレイヤーネームを設定してください。');
   var g=data.games[id];
   if(action==='create'){
     if(g)return data;
     var names=value.names;if(!Array.isArray(names)||names.length<2||names.length!==new Set(names).size||names.indexOf(actor)<0||names.some(function(n){return roster.indexOf(n)<0;}))rankFail('自分を含む2人以上を選択してください。');
+    if(names.some(function(n){return !rankHasProfile(data,n);}))rankFail('プレイヤーネーム設定済みの人だけを招待できます。');
     if(!RANK_MODES[value.mode])rankFail('モードを選択してください。');
     if(names.some(function(n){return rankMine(data,n);}))rankFail('参加者に進行中・招待中の試合があります。');
     data.games[id]={id:id,names:names,mode:value.mode,state:'inviting',accepted:{},rounds:[],revision:0,createdAt:Date.now(),creator:actor};
@@ -130,7 +133,9 @@ function rankTheme(){return `<style>
 @media(max-width:480px){.rank-arena{padding:12px;border-radius:15px}.rank-title{font-size:26px}.rank-table td,.rank-table th{padding:11px 7px}.rank-table .rank-points{font-size:16px}}
 .rank-shots th,.rank-shots td{text-align:center!important;min-width:65px}.rank-shots th:first-child{min-width:34px}.rank-shot{width:44px;height:44px;border:1px solid #526b90;border-radius:7px;background:#0b172b;color:#6e83a5;font-size:25px;font-weight:800;cursor:pointer;touch-action:manipulation}.rank-shot.hit{background:#153e3b;color:#7bf0c5;border-color:#4eae92}.rank-shot.miss{background:#3f2636;color:#ff9caf;border-color:#a95e78}.rank-shot-block td,.rank-shot-block th{border-top:2px solid #63799d}.rank-shots td{padding:5px}.rank-shots thead th{white-space:normal;overflow-wrap:anywhere;max-width:140px}
 </style>`;}
+function rankNameSetup(){return rankTheme()+'<section class="rank-arena">'+feedbackHeading('ランク戦')+'<div class="card"><h3>プレイヤーネームを設定</h3><p>ランク戦を始めるには、最初にプレイヤーネームを保存してください。</p>'+(rankNotice?'<p role="alert">'+esc(rankNotice)+'</p>':'')+'<label for="rank-player-name">プレイヤーネーム（1〜20文字）</label><input id="rank-player-name" type="text" maxlength="40" autocomplete="off" value="'+esc(rankNameDraft===null?'':rankNameDraft)+'" '+(rankBusy?'disabled':'')+'><button id="rank-name-save" class="btn prim" '+(rankBusy?'disabled':'')+'>保存してランク戦へ</button><p style="font-size:12px;color:var(--sub)">設定した名前はあとから変更できます。</p></div><button id="rank-refresh" class="btn bh" '+(rankBusy?'disabled':'')+'>最新の設定を取得</button></section>';}
 function tRankGame(){
+ if(myMb&&!rankHasProfile(rankData,myMb))return rankNameSetup();
  rankFindResult();var pendingResult=myMb&&rankMine(rankData,myMb);if(pendingResult&&pendingResult.state==='confirming')return tRankResult(pendingResult);if(rankResultId)return tRankResult((rankData.games||{})[rankResultId]);
  var html=rankTheme()+'<section class="rank-arena">'+feedbackHeading('ランク戦')+'<header class="rank-hero"><div class="rank-eyebrow">SHIGA KYUDO · RANK BATTLE</div><p>仲間と挑む、部内のランク戦。初期1,000pt・同格の勝敗は±40が目安。<br>正規練・自主練の成績とは独立したゲームです。</p>'+(myMb?'<div class="rank-stat">'+esc(rankDisplay(myMb))+' ／ <strong>'+rankPoints(rankData,myMb)+' pt</strong></div>':'')+'</header>'+(rankNotice?'<div class="card" role="alert">'+esc(rankNotice)+'</div>':'')+'<button id="rank-refresh" class="btn bh" '+(rankBusy?'disabled':'')+'>最新の試合を取得</button>';
  if(myMb)html+='<div class="card"><h3>プレイヤーネーム</h3><label for="rank-player-name">ランク戦で表示する名前（20文字まで）</label><input id="rank-player-name" type="text" maxlength="40" value="'+esc(rankNameDraft===null?rankDisplay(myMb):rankNameDraft)+'" '+(rankBusy?'disabled':'')+'><button id="rank-name-save" class="btn bh" '+(rankBusy?'disabled':'')+'>名前を保存</button><p style="font-size:11px;color:var(--sub)">変更はランク戦だけに反映されます。ポイントや対戦履歴は引き継がれます。</p></div>';
@@ -138,7 +143,7 @@ function tRankGame(){
  if(!myMb)html+='<div class="card">参加するにはマイページで個人ログインしてください。</div>';
  else if(!mine){
   html+='<div class="card"><h3>対戦を作成</h3><p>'+esc(rankDisplay(myMb))+' さんと、その場にいる相手を選択してください。全員の承諾後に開始します。</p><label>モード<select id="rank-mode">'+Object.keys(RANK_MODES).map(function(k){return '<option value="'+k+'" '+(rankMode===k?'selected':'')+'>'+RANK_MODES[k]+'</option>';}).join('')+'</select></label>';
-  M.filter(function(n){return n!==myMb;}).forEach(function(n){html+='<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-rank-member="'+esc(n)+'" '+(rankSelected[n]?'checked':'')+' '+(rankBusy||rankMine(rankData,n)?'disabled':'')+'>'+esc(rankDisplay(n))+(rankDisplay(n)!==n?'（'+esc(n)+'）':'')+(rankMine(rankData,n)?'（対戦中）':'')+'</label>';});
+  M.filter(function(n){return n!==myMb&&rankHasProfile(rankData,n);}).forEach(function(n){html+='<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-rank-member="'+esc(n)+'" '+(rankSelected[n]?'checked':'')+' '+(rankBusy||rankMine(rankData,n)?'disabled':'')+'>'+esc(rankDisplay(n))+(rankMine(rankData,n)?'（対戦中）':'')+'</label>';});
   html+='<button id="rank-create" class="btn prim" '+(rankBusy?'disabled':'')+'>招待を送る</button></div>';
  }
  if(mine){var g=mine;html+='<div class="card"><h3>'+esc(RANK_MODES[g.mode])+' ／ '+({inviting:'参加確認',playing:'対戦中',confirming:'結果確認'})[g.state]+'</h3><p>'+g.names.map(function(n){return esc(rankDisplay(n));}).join('・')+'</p>';
@@ -182,7 +187,7 @@ CLICK_ATTR.push(['data-rank-shot',rankShotClick]);
 CLICK_ATTR.push(['data-rank-fix-value',function(el){if(!rankFix||rankBusy)return;var fix=rankFix;rankFix=null;fix.value.value=el.getAttribute('data-rank-fix-value')==='hit'?true:el.getAttribute('data-rank-fix-value')==='miss'?false:null;rankAct(fix.id,'shot',fix.value);}]);
 CLICK_ID['rank-fix-close']=function(){rankFix=null;paint();};
 CLICK_ID['rank-refresh']=rankRefresh;
-CLICK_ID['rank-create']=function(){var names=[myMb].concat(M.filter(function(n){return n!==myMb&&rankSelected[n];}));rankAct('g'+Date.now().toString(36)+Math.random().toString(36).slice(2),'create',{names:names,mode:rankMode});};
+CLICK_ID['rank-create']=function(){var names=[myMb].concat(M.filter(function(n){return n!==myMb&&rankSelected[n]&&rankHasProfile(rankData,n);}));rankAct('g'+Date.now().toString(36)+Math.random().toString(36).slice(2),'create',{names:names,mode:rankMode});};
 INPUT_ID['rank-player-name']=function(el){rankNameDraft=el.value;};
 CHANGE_ID['rank-player-name']=INPUT_ID['rank-player-name'];
 CLICK_ID['rank-name-save']=function(){var el=document.getElementById('rank-player-name');if(el)rankAct('', 'profile', el.value);};
