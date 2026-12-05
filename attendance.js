@@ -23,7 +23,7 @@ function attendanceDays(name,data,names,meta){var saved=(data.assignments||{})[a
 function attendanceReport(data,date,name){return ((data.reports||{})[date]||{})[attendanceKey(name)]||null;}
 function attendanceRoster(data,date,names,meta){
   var schedule=attendanceSchedule(date);return names.map(function(name){
-    var assigned=!!schedule&&(schedule.day===6||attendanceDays(name,data,names,meta).indexOf(schedule.day)>=0);
+    var assigned=!!schedule&&((schedule.day===6?+(meta[name]||{}).year!==3:attendanceDays(name,data,names,meta).indexOf(schedule.day)>=0));
     var report=attendanceReport(data,date,name),status=report?report.status:assigned?'present':'unscheduled';
     var attending=['present','early','late','late_early'].indexOf(status)>=0;
     var waiting=(status==='late'||status==='late_early')&&!(report&&report.arrivedAt);
@@ -139,8 +139,8 @@ function tAttendance(){
   if(attendanceNotice)html+='<p role="status" class="card" style="white-space:pre-wrap">'+esc(attendanceNotice)+'</p>';
   if(!attendanceLoaded)return html+'<div class="card">'+(attendanceLoading?'読み込み中…':'出欠情報を取得できません。接続を確認してください。')+'<button class="btn bh" id="attendance-refresh" '+(disabled?'disabled':'')+'>更新</button></div>';
   if(attendanceView==='settings'&&adminMode){
-    html+='<div class="card"><h3 style="margin-top:0">基本の曜日割当</h3><p style="font-size:12px;color:var(--sub)">土曜は全員が出席予定です。水・木は写真の割当を初期値にしています。名簿と一意に照合できない人は未設定なので確認してください。単発の別曜日参加は「自分の申告」で登録します。</p>';
-    membersSorted().forEach(function(name){var days=attendanceDays(name,attendanceData,M,Meta),v=days.length===2?'both':days.length?''+days[0]:'';html+='<label>'+esc(name)+yb(name)+'<select data-attendance-assignment="'+esc(name)+'" '+(disabled?'disabled':'')+'>'+[['','未設定（土曜のみ）'],['3','水曜'],['4','木曜'],['both','水曜・木曜']].map(function(o){return '<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';});
+    html+='<div class="card"><h3 style="margin-top:0">基本の曜日割当</h3><p style="font-size:12px;color:var(--sub)">土曜は3回生を除いて出席予定です。3回生も参加申告をすれば立の候補に入ります。水・木は写真の割当を初期値にしています。名簿と一意に照合できない人は未設定なので確認してください。単発の別曜日参加は「自分の申告」で登録します。</p>';
+    membersSorted().forEach(function(name){var days=attendanceDays(name,attendanceData,M,Meta),v=days.length===2?'both':days.length?''+days[0]:'';html+='<label>'+esc(name)+yb(name)+'<select data-attendance-assignment="'+esc(name)+'" '+(disabled?'disabled':'')+'>'+[['','未設定（土曜は3回生以外）'],['3','水曜'],['4','木曜'],['both','水曜・木曜']].map(function(o){return '<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';});
     return html+'<button class="btn prim" id="attendance-assignment-save" '+(disabled?'disabled':'')+'>割当を保存</button></div>';
   }
   if(attendanceView==='form'){
@@ -158,7 +158,7 @@ function tAttendance(){
     if(row&&row.waiting)html+='<p style="font-size:12px">到着後は「途中加入申請」で進行中の分附に参加してください。</p><button class="btn bh" data-late-join-open="1">途中加入申請へ</button>';
     return html+'</div>';
   }
-  html+='<div class="card"><strong>出席予定 '+planned.length+'名</strong> ／ 開始時の立 '+ready.length+'名 ／ 遅刻待ち '+waiting.length+'名<p style="font-size:11px;color:var(--sub)">立順は前週の合計的中率が高い人から1の立、2の立…の順に編成します。未申告者は割当日・土曜の出席予定として集計します。遅刻者は到着後に途中加入します。進行中の分附は申告だけで並べ替えません。</p><label for="attendance-capacity">1立の上限人数</label><select id="attendance-capacity">'+Array.from({length:10},function(_,i){var n=i+1;return '<option value="'+n+'"'+(n===(attendanceCapacity||bunPerTate||4)?' selected':'')+'>'+n+'人</option>';}).join('')+'</select><button class="btn prim" id="attendance-build" '+(!schedule||disabled?'disabled':'')+'>出席予定から立を自動編成</button><button class="btn bh" id="attendance-refresh" style="margin-top:10px" '+(disabled?'disabled':'')+'>最新の申告を取得</button></div>';
+  html+='<div class="card"><strong>出席予定 '+planned.length+'名</strong> ／ 開始時の立 '+ready.length+'名 ／ 遅刻待ち '+waiting.length+'名<p style="font-size:11px;color:var(--sub)">立順は前週の合計的中率が高い人から1の立、2の立…の順に編成します。未申告者は割当日・土曜の出席予定として集計します（土曜の3回生は除外）。遅刻者は到着後に途中加入します。進行中の分附は申告だけで並べ替えません。</p><label for="attendance-capacity">1立の上限人数</label><select id="attendance-capacity">'+Array.from({length:10},function(_,i){var n=i+1;return '<option value="'+n+'"'+(n===(attendanceCapacity||bunPerTate||4)?' selected':'')+'>'+n+'人</option>';}).join('')+'</select><button class="btn prim" id="attendance-build" '+(!schedule||disabled?'disabled':'')+'>出席予定から立を自動編成</button><button class="btn bh" id="attendance-refresh" style="margin-top:10px" '+(disabled?'disabled':'')+'>最新の申告を取得</button></div>';
   roster.forEach(function(row){var r=row.report||{},color=row.ready?'var(--good)':row.waiting?'var(--warn)':'var(--sub)';html+='<article class="card mb10" style="margin-top:8px"><div class="row"><strong class="grow">'+esc(row.name)+yb(row.name)+'</strong><span style="font-size:12px;color:'+color+'">'+esc(attendanceLabel(row))+'</span></div><div style="font-size:12px;color:var(--sub)">'+(r.arrival?'到着 '+esc(r.arrival)+'　':'')+(r.departure?'退出 '+esc(r.departure)+'　':'')+(r.fromDate?'振替元 '+esc(r.fromDate):'')+(r.toDate?'振替先 '+esc(r.toDate):'')+'</div>'+(r.reason?'<div style="font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(r.reason)+'</div>':'')+'</article>';});return html;
 }
 CLICK_ID['attendance-refresh']=attendanceRefresh;CLICK_ID['attendance-save']=function(){attendanceSave(false);};CLICK_ID['attendance-cancel']=function(){attendanceSave(true);};CLICK_ID['attendance-build']=attendanceBuild;CLICK_ID['attendance-assignment-save']=attendanceSaveAssignment;

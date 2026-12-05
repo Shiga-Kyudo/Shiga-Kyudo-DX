@@ -8,11 +8,11 @@ const server = http.createServer((req, res) => {
     res.writeHead(405); res.end(); return;
   }
   const url = new URL(req.url, 'http://127.0.0.1');
-  if (!['/', '/index.html', '/feedback.js', '/late-join.js', '/attendance.js', '/__preview-feedback.js'].includes(url.pathname)) {
+  if (!['/', '/index.html', '/feedback.js', '/late-join.js', '/attendance.js', '/rank-game.js', '/__preview-feedback.js'].includes(url.pathname)) {
     res.writeHead(404); res.end(); return;
   }
   try {
-    if (['/feedback.js', '/late-join.js', '/attendance.js', '/__preview-feedback.js'].includes(url.pathname)) {
+    if (['/feedback.js', '/late-join.js', '/attendance.js', '/rank-game.js', '/__preview-feedback.js'].includes(url.pathname)) {
       res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
       const scriptFile = url.pathname === '/__preview-feedback.js' ? path.join(__dirname, 'feedback-demo.js') : path.join(__dirname, '..', url.pathname.slice(1));
       res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(scriptFile)); return;

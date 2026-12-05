@@ -31,3 +31,10 @@ test('実際の的中率順で上位者が先の立に入る（追加参加者�
   assert.deepEqual([...c.bunOrder].slice(-c.bunTateList[0]).reverse(),['服部','荒川']);
   assert.deepEqual([...c.bunOrder].slice(0,1),['鈴木']); 
 });
+
+test('土曜の3回生は基本予定から外し、参加申告があれば立に含める',()=>{
+ const c=setup(),names=['引退部員','現役部員'],meta={'引退部員':{year:'3'},'現役部員':{year:2}},data={reports:{}};
+ let rows=c.attendanceRoster(data,sat,names,meta);assert.equal(rows[0].ready,false);assert.equal(rows[1].ready,true);
+ data.reports[sat]={[c.attendanceKey('引退部員')]:{name:'引退部員',status:'present'}};
+ rows=c.attendanceRoster(data,sat,names,meta);assert.equal(rows[0].assigned,false);assert.equal(rows[0].ready,true);assert.equal(rows[0].extra,true);
+});

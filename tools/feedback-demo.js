@@ -104,5 +104,11 @@
   attendanceRequest=function(path,options){return dbFetch(DB+(path?'/'+path:''),options);};
   lateJoinRequest=function(options){return dbFetch(DB,options);};
   toolbar.querySelector('strong').textContent='部活アプリの動作確認デモ';
+  var rankDemoLabel=document.createElement('label');rankDemoLabel.textContent='ランク戦の操作ユーザー：';
+  var rankDemoSelect=document.createElement('select');rankDemoSelect.id='preview-rank-user';rankDemoSelect.style.cssText='max-width:240px;margin:6px';
+  M.forEach(function(n){var option=document.createElement('option');option.value=n;option.textContent=n;option.selected=n===myMb;rankDemoSelect.appendChild(option);});
+  rankDemoSelect.addEventListener('change',function(){myMb=rankDemoSelect.value;adminMode=false;rankInputs={};rankSelected={};document.getElementById('preview-role').textContent=myMb+' として確認中';if(feedbackView==='rank')rankRefresh();else paint();});
+  rankDemoLabel.appendChild(rankDemoSelect);toolbar.appendChild(rankDemoLabel);
+
   paint();
 })();
