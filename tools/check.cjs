@@ -18,3 +18,5 @@ console.log("attendance.js syntax OK");
 
 new vm.Script(fs.readFileSync(path.join(__dirname, "..", "rank-game.js"), "utf8"), {filename:"rank-game.js"});
 console.log("rank-game.js syntax OK");
+
+new vm.Script(fs.readFileSync(path.join(__dirname, "..", "rank-team.js"), "utf8"), {filename:"rank-team.js"});
