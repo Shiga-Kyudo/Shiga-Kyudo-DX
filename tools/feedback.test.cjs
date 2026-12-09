@@ -100,6 +100,6 @@ test('掲示板削除のキャンセル・通信失敗時は掲載データを�
 test('物出しっぱなしの新規罰則は3点、記録済み5点は保持',()=>{
  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');const start=html.indexOf('var PTYPES='),end=html.indexOf('function delPenalty(',start);assert(start>=0);
  const types=html.slice(start,html.indexOf('];',start)+2);const save=html.slice(html.indexOf('function doSavePenalty(){',start),end);
- const c={P:[{id:1,ptype:5,pts:5}],penForm:{mb:'本人',date:'2026-11-02',kind:'add',ptype:5,heavy:false},Date,svP(){},fl(){},paint(){}};vm.createContext(c);vm.runInContext(types+'\n'+save,c);c.doSavePenalty();assert.equal(c.P[0].pts,5);assert.equal(c.P[1].pts,3);
+ const c={P:[{id:1,ptype:5,pts:5}],penForm:{mb:'本人',date:'2026-11-02',kind:'add',ptype:5,heavy:false},Date,canEditP:()=>true,svP(){},fl(){},paint(){}};vm.createContext(c);vm.runInContext(types+'\n'+save,c);c.doSavePenalty();assert.equal(c.P[0].pts,5);assert.equal(c.P[1].pts,3);
  c.penForm.mb='本人';c.penForm.heavy=true;c.doSavePenalty();assert.equal(c.P[2].pts,8);
 });

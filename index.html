@@ -284,7 +284,7 @@ button.tap-bounce{animation:tapBounce .12s ease-out}
    ・マイナー : 機能の追加・仕様の変更（パッチは0に戻す）
    ・パッチ : バグ修正・見た目の微調整・名称変更など
    履歴: v1 build1(6/8 端末内版) / v2 build53(6/13 Firebase共有) / v3 build117(7/2 日付ベース記録) / v4 build170(7/15 4タブ構成) / v5 build260(10/6 記録単位の同期・PINハッシュ化) */
-var APP_VERSION='5.10.0',APP_BUILD=295;
+var APP_VERSION='5.10.1',APP_BUILD=296;
 (function(){var el=document.getElementById('app-ver');if(el)el.textContent='v'+APP_VERSION+' (build '+APP_BUILD+')';})();
 var BADGE_SVGS={
   "firstHit":'<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAA/1BMVEUAAAABAAABAAACAQACAQABAAABAAABAAAXFwAqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABScqvmAAAAQHRSTlMA/NAtb1KujwsGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA39+/1gAAA3JJREFUeNrtWu2S2zAIjPgQ7fu/cGPHlgHJurRG9kxH/LuLo0VmWSHI6zVt2rRp06ZNmzZt2rRpIw2fxk/4MH6ih/FTfhg/wcP46TkSbPiPkWDHf4oEBf/tAeGj+CsT73bC4d9Oxv8fnykD7NEVH97B+Ei5Wh6E78LnnNoGgucOhOEzpI7lDQdG4Tt4WM38S9bnZBC+aG3jsiqyHF7AwgUago8FJXP94eGDeBIE4ZddCfbjs5x9A/DF8ezUBXIkjMUH/umxsfg/H+y44QMiLbSIjb+tbJCZ3sYeA44yMCz9a3ydebbegAFl6AdGhZ/gTAMLPkkcfnb7b8vxx4WCbxyOIIA4f2pji59SaACg1sOlDnjTUJT+7PjofA7IQLR8tHq4nNBk+CdxGoCGAGgOPeUCO/5D2H1AdAA2fGhuzeQfh70Ck4HQ0UOX/xDEAtIvgL7A34Xx8wqCNIB0APr4VD4HJ15XImAEwJTH+1Gg8x/V67ocA1Z7RifImx5r/lePQ0gOUCMfiiCZ/DPch4g8AL8gO0Gy+mMoIxG9CbVp1AzANr6JAQeQANV6hlS58f49aTFADPUmREVAJWRLf7B6fZdkiNSm0fPR6492E65LkXZALwf1+c/9b1xxgE8c2D7f9IducQCcA3zoHynW0D0hwLVR4kBpsAOoCCkm9bBWnwAHdBpmFQ7Wx8JHE37VTwWkodYSo6xHXci2aFfvCaMcALVr8LXpXiGffeFqWajDaKo8afdARMWMIg6j7GMtr5YH3Kogc0RJpE8gV+geF7SjZ2FKhpCi0BDJ1/qclyaZuqGYOwTH3AygSj764WFolLNXa7JsqgDu36LNiX39ZmLWwdTx4Hc2VbtE3c2yXog6Q6hcC0JIi4Bb6V/36sgJQo4bGBpmlfS33cqSkrZojumROO4XAYLtUqQ7xdj2OqRFxFXLdsUwf+Dru3T5tybZ0Rw/aRLRaVcpJgjw6rbJFC+r54PaRHpFN7cB0zEaMCSDRmeGZT0KqpkZDRlYQ/qWVpKCCWAv4/Tlc9H4x8qAX3TVB+AfUeiMTEoLe9APFqQzs1r6RVAVaNHG7UHtyw5z88AhudHAJf9oGZq807Gph2NeQndyO4h9zoXcgb/nJwoo7YnJnT/WeZMOTn89cJsTuE7tGnO7adOmTZs2bdq0adOmTft7+wMREBE7g6UbsAAAAABJRU5ErkJggg==" alt="" style="width:100%;height:100%;display:block;object-fit:contain">',
@@ -1135,7 +1135,7 @@ var pinPendingType=null,pinPendingVal='';
 var wipeStep=0;
 var seedStep=0;   // 名簿順に振り直す（0=通常 / 1=確認中）
 var P=[],KP='kyudo_p1',penaltyView='list',penaltyMb='',penZeroOpen=false;
-var penForm={kind:'add',ptype:0,wtype:0,mb:'',date:'',pts:0,note:'',heavy:false};
+var penForm={kind:'add',ptype:0,wtype:0,mb:'',date:'',pts:0,targetCount:1,note:'',heavy:false};
 var Jobs=[],KJ='kyudo_jobs_v1';
 var penSubTab='penalty'; // 'penalty' or 'jobs'
 var jobSelfMb='',jobView='list',jobId=null;
@@ -2078,6 +2078,7 @@ var INPUT_ID={
   'job-pts':function(el){jobForm.pts=+el.value||1;},
   'job-slots':function(el){jobForm.slots=+el.value;},
   'job-note':function(el){jobForm.note=el.value;},
+  'pen-target-count':function(el){penForm.targetCount=el.value;var total=document.getElementById('pen-target-total');if(total)total.textContent=Number.isSafeInteger(+el.value)&&+el.value>0?el.value+'枚 × 1点 = '+el.value+'点消化':'1以上の整数を入力してください';},
   'pen-cpts':function(el){penForm.pts=+el.value;},
   'pen-note':function(el){penForm.note=el.value;},
   'ef-date':function(el){editForm.date=el.value;},
@@ -3479,6 +3480,7 @@ function tPenalty(){
         ?'<label>種類</label><select id="pen-ptype" style="width:100%">'+ptOpts+'</select>'
          +(curPtype&&curPtype.pts===0?'<label>点数</label><input id="pen-cpts" type="number" min="1" value="'+(penForm.pts||'')+'">':'')
         :'<label>作業内容</label><select id="pen-wtype" style="width:100%">'+wtOpts+'</select>'
+         +(curWtype&&curWtype.n===1?'<label for="pen-target-count">貼った的の数（枚）</label><input id="pen-target-count" type="number" min="1" step="1" value="'+esc(String(penForm.targetCount==null?1:penForm.targetCount))+'"><p id="pen-target-total" style="font-size:12px;color:var(--sub)">'+esc(String(penForm.targetCount==null?1:penForm.targetCount))+'枚 × 1点</p>':'')
          +(curWtype&&curWtype.pts===0?'<label>点数</label><input id="pen-cpts" type="number" min="1" value="'+(penForm.pts||'')+'">':''))
       +'<label>メモ（任意）</label><input id="pen-note" type="text" value="'+esc(penForm.note||'')+'" placeholder="例：○月○日の練習">'
       +(penForm.kind==='add'
@@ -3709,7 +3711,7 @@ function tPenaltyDetail(){
     var extra=isAdd&&e.extra?'<span style="font-size:10px;color:var(--bad)">（重+5）</span>':'';
     rows+='<div class="li">'
       +'<div><span style="font-size:12px;font-weight:700;color:'+col+'">'+(isAdd?'罰則':'消化')+'</span>'
-        +'<span class="me">'+e.date+'　'+esc(lbl)+(e.note?' / '+esc(e.note):'')+'</span></div>'
+        +'<span class="me">'+e.date+'　'+esc(lbl)+(!isAdd&&e.wtype===1&&e.targetCount?'（'+e.targetCount+'枚）':'')+(e.note?' / '+esc(e.note):'')+'</span></div>'
       +'<div style="display:flex;align-items:center;gap:8px">'
         +'<span style="font-size:18px;font-weight:800;color:'+col+'">'+(isAdd?'+':'−')+e.pts+'点</span>'+extra
         +(canEditP()?'<button class="ib" data-pen-del="'+e.id+'">'+icn('trash',18)+'</button>':'')
@@ -3729,6 +3731,7 @@ function tPenaltyDetail(){
     +'<div class="card" style="padding:0">'+(rows||'<div class="emp" style="padding:20px">記録なし</div>')+'</div>';
 }
 function doSavePenalty(){
+  if(!canEditP())return;
   if(!penForm.mb)return fl('部員を選択してください',true);
   if(!penForm.date)return fl('日付を入力してください',true);
   var e={id:Date.now(),mb:penForm.mb,kind:penForm.kind,date:penForm.date,note:penForm.note||''};
@@ -3744,11 +3747,12 @@ function doSavePenalty(){
     if(!wt)return fl('作業内容を選択してください',true);
     var wpts=wt.pts||(penForm.pts>0?penForm.pts:0);
     if(!wpts)return fl('点数を入力してください',true);
+    if(wt.n===1){var count=+(penForm.targetCount==null?1:penForm.targetCount);if(!Number.isSafeInteger(count)||count<1)return fl('貼った的の数は1以上の整数で入力してください',true);wpts=count*wt.pts;e.targetCount=count;}
     e.wtype=penForm.wtype;e.pts=wpts;
   }
   P.push(e);svP();
   fl(penForm.mb+'の'+(penForm.kind==='add'?'罰則':'消化')+'を記録しました（'+e.pts+'点）');
-  penForm.mb='';penForm.note='';penForm.heavy=false;paint();
+  penForm.mb='';penForm.note='';penForm.heavy=false;penForm.targetCount=1;paint();
 }
 function delPenalty(id){P=P.filter(function(e){return e.id!==id;});svP();paint();}
 
